@@ -8,5 +8,3 @@ require("config.theme")
 if os_name == "Windows" or os_name == "Windows_NT" then
     require("config.windows.shell")
 end
-
-require("config.keybinds")
