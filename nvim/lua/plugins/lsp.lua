@@ -8,6 +8,52 @@ return {
         },
     },
     {
+        "neovim/nvim-lspconfig",
+        config = function()
+            vim.lsp.config("ruff", {
+                settings = {}
+            })
+
+            vim.api.nvim_create_autocmd("LspAttach", {
+                group = vim.api.nvim_create_augroup('lsp_attach_disable_ruff_hover', { clear = true }),
+                callback = function(args)
+                    local client = vim.lsp.get_client_by_id(args.data.client_id)
+                    if client == nil then
+                        return
+                    end
+                    if client.name == 'ruff' then
+                        -- Disable hover in favor of Pyright
+                        client.server_capabilities.hoverProvider = false
+                    end
+                end,
+                desc = 'LSP: Disable hover capability from Ruff',
+            })
+
+            vim.lsp.config("pyright", {
+                settings = {
+                    pyright = {
+                        -- Using Ruff's import organizer
+                        disableOrganizeImports = true,
+                    },
+                    python = {
+                        analysis = {
+                            typeCheckingMode = "strict",
+                            useLibraryCodeForTypes = true,
+                            autoSearchPaths = true,
+                            diagnosticSeverityOverrides = {
+                                reportMissingImports = "error",
+                                reportUnusedImport = "none",
+                                reportUnusedVariable = "none",
+                                reportUnusedFunction = "none",
+                                reportGeneralTypeIssues = "error",
+                            }
+                        },
+                    },
+                },
+            })
+        end
+    },
+    {
         "hrsh7th/nvim-cmp",
         dependencies = {
             "neovim/nvim-lspconfig",
@@ -25,42 +71,10 @@ return {
                 group_index = 0, -- set group index to 0 to skip loading LuaLS completions
             })
         end,
-        config = function ()
+        config = function()
             -- Set up nvim-cmp.
-            local cmp = require'cmp'
+            local cmp = require 'cmp'
             local luasnip = require("luasnip")
-            vim.api.nvim_create_autocmd("LspAttach", {
-                group = vim.api.nvim_create_augroup('lsp_attach_disable_ruff_hover', { clear = true }),
-                callback = function(args)
-                    local client = vim.lsp.get_client_by_id(args.data.client_id)
-                    if client == nil then
-                        return
-                    end
-                    if client.name == 'ruff' then
-                        -- Disable hover in favor of Pyright
-                        client.server_capabilities.hoverProvider = false
-                    end
-                end,
-                desc = 'LSP: Disable hover capability from Ruff',
-            })
-
-            vim.lsp.config(
-                'pyright',
-                {
-                    settings = {
-                        pyright = {
-                            -- Using Ruff's import organizer
-                            disableOrganizeImports = true,
-                        },
-                        python = {
-                            analysis = {
-                                -- Ignore all files for analysis to exclusively use Ruff for linting
-                                ignore = { '*' },
-                            },
-                        },
-                    },
-                }
-            )
             cmp.setup({
                 snippet = {
                     -- REQUIRED - you must specify a snippet engine
@@ -131,7 +145,7 @@ return {
                     { name = 'buffer' },
                 })
             })
-            require("cmp_git").setup() ]]--
+            require("cmp_git").setup() ]] --
 
             -- Use buffer source for `/` and `?` (if you enabled `native_menu`, this won't work anymore).
             cmp.setup.cmdline({ '/', '?' }, {
@@ -160,7 +174,7 @@ return {
         'nvim-treesitter/nvim-treesitter',
         lazy = false,
         build = ':TSUpdate',
-        config = function ()
+        config = function()
             vim.api.nvim_create_autocmd('FileType', {
                 pattern = { "python", "lua", "javascript", "typescript", "go", "rust", "markdown" },
                 callback = function() vim.treesitter.start() end,
